@@ -111,7 +111,7 @@ function home() {
       <form id="reg" class="form">
         <label>ชื่อ<input name="firstName" required maxlength="60" autocomplete="given-name" placeholder="กรอกชื่อ"></label>
         <label>นามสกุล<input name="lastName" required maxlength="60" autocomplete="family-name" placeholder="กรอกนามสกุล"></label>
-        <label>เบอร์โทรศัพท์<input name="phone" required inputmode="tel" autocomplete="tel" pattern="[0-9+\- ]{8,20}" maxlength="20" placeholder="กรอกเบอร์โทรศัพท์"></label>
+        <label>เบอร์โทรศัพท์ / เบอร์ภายใน<input name="phone" required inputmode="tel" autocomplete="tel" maxlength="20" placeholder="กรอกเบอร์โทรศัพท์หรือเบอร์ภายใน"></label>
         <label>หน่วยงาน<input name="department" required maxlength="100" placeholder="กรอกหน่วยงาน / ฝ่าย / สำนัก / กอง"></label>
         <section class="privacy-box wide" aria-labelledby="privacy-title">
           <h3 id="privacy-title">การใช้ข้อมูลส่วนบุคคล</h3>
@@ -146,8 +146,8 @@ async function register(event) {
     alert("กรุณากรอกชื่อและนามสกุลให้ถูกต้อง");
     return;
   }
-  if (!/^\+?[0-9]{8,15}$/.test(phone)) {
-    alert("กรุณากรอกเบอร์โทรศัพท์ 8–15 หลัก");
+  if (!/^\+?[0-9]{4,15}$/.test(phone)) {
+    alert("กรุณากรอกเบอร์โทรศัพท์หรือเบอร์ภายใน 4–15 หลัก");
     return;
   }
   if (!department || department.length > 100) {
