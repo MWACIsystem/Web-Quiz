@@ -34,7 +34,7 @@ service cloud.firestore {
         && data.lastName.size() <= 60
         && data.displayName == data.firstName + ' ' + data.lastName
         && data.phone is string
-        && data.phone.matches('^\\+?[0-9]{8,15}$')
+        && data.phone.matches('^\\+?[0-9]{4,15}$')
         && data.department is string
         && data.department.size() > 0
         && data.department.size() <= 100
