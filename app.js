@@ -55,6 +55,7 @@ const QUESTIONS = [
 
 const TOTAL_QUESTIONS = QUESTIONS.length;
 const POINTS_PER_QUESTION = 20;
+const PRIVACY_NOTICE_VERSION = "2026-11-30-v1";
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
   "&": "&amp;",
   "<": "&lt;",
@@ -108,10 +109,20 @@ function home() {
     <section class="card register">
       <div class="heading"><span class="icon">👤</span><div><h2>ลงทะเบียนผู้เล่น</h2><p>กรอกข้อมูลก่อนเริ่มกิจกรรม</p></div></div>
       <form id="reg" class="form">
-        <label>ชื่อ<input name="firstName" required maxlength="60" placeholder="กรอกชื่อ"></label>
-        <label>นามสกุล<input name="lastName" required maxlength="60" placeholder="กรอกนามสกุล"></label>
-        <label class="wide">เบอร์โทรศัพท์<input name="phone" required inputmode="tel" pattern="[0-9+\\- ]{8,20}" maxlength="20" placeholder="กรอกเบอร์โทรศัพท์"></label>
-        <button class="primary wide">เริ่มเล่นเกม <span>→</span></button>
+        <label>ชื่อ<input name="firstName" required maxlength="60" autocomplete="given-name" placeholder="กรอกชื่อ"></label>
+        <label>นามสกุล<input name="lastName" required maxlength="60" autocomplete="family-name" placeholder="กรอกนามสกุล"></label>
+        <label>เบอร์โทรศัพท์<input name="phone" required inputmode="tel" autocomplete="tel" pattern="[0-9+\- ]{8,20}" maxlength="20" placeholder="กรอกเบอร์โทรศัพท์"></label>
+        <label>หน่วยงาน<input name="department" required maxlength="100" placeholder="กรอกหน่วยงาน / ฝ่าย / สำนัก / กอง"></label>
+        <section class="privacy-box wide" aria-labelledby="privacy-title">
+          <h3 id="privacy-title">การใช้ข้อมูลส่วนบุคคล</h3>
+          <p>ข้อมูลที่กรอกจะใช้เพื่อการลงทะเบียนเข้าร่วมเกม บันทึกผลการเล่น และสรุปผลกิจกรรมเท่านั้น ชื่อผู้เล่นและคะแนนสูงสุดจะแสดงในตารางคะแนน ส่วนเบอร์โทรศัพท์และหน่วยงานจะเก็บไว้เป็นข้อมูลภายในและไม่แสดงในตารางคะแนน</p>
+          <p class="privacy-reminder">ก่อนเปิดใช้งานจริง ผู้จัดกิจกรรมควรเพิ่มเติมประกาศความเป็นส่วนตัวที่ระบุผู้ควบคุมข้อมูล ระยะเวลาจัดเก็บ และช่องทางติดต่อให้ผู้เข้าร่วมทราบ</p>
+          <label class="privacy-check">
+            <input type="checkbox" name="privacyAcknowledged" value="yes" required>
+            <span>รับทราบวัตถุประสงค์การเก็บและใช้ข้อมูลข้างต้น <strong>*</strong></span>
+          </label>
+        </section>
+        <button class="primary wide" type="submit">เริ่มเล่นเกม <span>→</span></button>
       </form>
       <p class="note">ระบบจะบันทึกคะแนนทุกครั้งที่เล่น และใช้คะแนนสูงสุดของคุณในการจัดอันดับ</p>
     </section>`;
@@ -127,7 +138,9 @@ async function register(event) {
   const lastName = String(formData.get("lastName") ?? "").trim();
   const phoneInput = String(formData.get("phone") ?? "").trim();
   const phone = phoneInput.replace(/[\s-]/g, "");
-  const button = form.querySelector("button");
+  const department = String(formData.get("department") ?? "").trim();
+  const privacyAcknowledged = formData.get("privacyAcknowledged") === "yes";
+  const button = form.querySelector("button[type=submit]");
 
   if (!firstName || !lastName || firstName.length > 60 || lastName.length > 60) {
     alert("กรุณากรอกชื่อและนามสกุลให้ถูกต้อง");
@@ -135,6 +148,14 @@ async function register(event) {
   }
   if (!/^\+?[0-9]{8,15}$/.test(phone)) {
     alert("กรุณากรอกเบอร์โทรศัพท์ 8–15 หลัก");
+    return;
+  }
+  if (!department || department.length > 100) {
+    alert("กรุณากรอกหน่วยงานให้ถูกต้อง");
+    return;
+  }
+  if (!privacyAcknowledged) {
+    alert("กรุณารับทราบวัตถุประสงค์การเก็บและใช้ข้อมูลส่วนบุคคลก่อนเริ่มเล่น");
     return;
   }
 
@@ -148,13 +169,28 @@ async function register(event) {
     // The same anonymous UID reuses its original profile, but can start another attempt.
     const savedPlayer = await runTransaction(db, async (transaction) => {
       const snapshot = await transaction.get(playerRef);
-      if (snapshot.exists()) return snapshot.data();
-
-      const newPlayer = {
+      const profileFields = {
         firstName,
         lastName,
         displayName: `${firstName} ${lastName}`,
         phone,
+        department,
+        privacyAcknowledged: true,
+        privacyNoticeVersion: PRIVACY_NOTICE_VERSION,
+        privacyAcknowledgedAt: serverTimestamp()
+      };
+
+      if (snapshot.exists()) {
+        // Refresh the private profile and record acknowledgement of the current notice.
+        transaction.update(playerRef, {
+          ...profileFields,
+          profileUpdatedAt: serverTimestamp()
+        });
+        return { ...snapshot.data(), ...profileFields };
+      }
+
+      const newPlayer = {
+        ...profileFields,
         attemptCount: 0,
         registeredAt: serverTimestamp()
       };
