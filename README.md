@@ -69,7 +69,7 @@ Repeat-play is unlimited per **anonymous Firebase UID**. The same browser profil
 
 ### `players/{uid}` — private profile
 
-Contains `firstName`, `lastName`, `displayName`, `phone`, `attemptCount`, `registeredAt`, and the most recent `lastPlayedAt` / `lastAttemptId`. A player can read only their own profile. Other clients cannot list or read it.
+Contains `firstName`, `lastName`, `displayName`, `phone`, `department`, `privacyAcknowledged`, `privacyNoticeVersion`, `privacyAcknowledgedAt`, `attemptCount`, `registeredAt`, and the most recent `lastPlayedAt` / `lastAttemptId`. Registration requires a department and acknowledgement of the personal-data notice. A player can read only their own profile. Other clients cannot list or read it.
 
 ### `players/{uid}/attempts/{attemptId}` — private play history
 
@@ -85,7 +85,7 @@ Because answer checking and score calculation happen in `app.js` in the player's
 
 Use this architecture for casual, low-stakes activities. Do not use it for high-value prizes or competitions where tamper-proof scoring is required. That requires trusted server-side scoring and stronger identity verification.
 
-Names and scores are publicly visible on the leaderboard. Phone numbers remain in each player's private profile. Provide an appropriate privacy notice and collect only data needed for the activity.
+Names and best scores are publicly visible on the leaderboard. Phone numbers and department remain in each player's private profile and are not shown on the leaderboard. The registration form records the privacy-notice version and acknowledgement timestamp. Before launch, the activity owner should complete and publish a full privacy notice that identifies the data controller, purposes and legal basis, retention period, data-subject rights, and contact channel. Collect only data needed for the activity.
 
 ## 7. Customize questions
 
