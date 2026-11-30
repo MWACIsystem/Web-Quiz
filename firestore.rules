@@ -21,24 +21,68 @@ service cloud.firestore {
         : (resource.data.keys().hasAny(['played']) && resource.data.played == true ? 1 : 0);
     }
 
+    function validPlayerProfile(data) {
+      return data.keys().hasAll([
+          'firstName', 'lastName', 'displayName', 'phone', 'department',
+          'privacyAcknowledged', 'privacyNoticeVersion', 'privacyAcknowledgedAt'
+        ])
+        && data.firstName is string
+        && data.firstName.size() > 0
+        && data.firstName.size() <= 60
+        && data.lastName is string
+        && data.lastName.size() > 0
+        && data.lastName.size() <= 60
+        && data.displayName == data.firstName + ' ' + data.lastName
+        && data.phone is string
+        && data.phone.matches('^\\+?[0-9]{8,15}$')
+        && data.department is string
+        && data.department.size() > 0
+        && data.department.size() <= 100
+        && data.privacyAcknowledged == true
+        && data.privacyNoticeVersion is string
+        && data.privacyNoticeVersion.size() > 0
+        && data.privacyNoticeVersion.size() <= 40
+        && data.privacyAcknowledgedAt == request.time;
+    }
+
     function validRegistration() {
       return request.resource.data.keys().hasAll([
-          'firstName', 'lastName', 'displayName', 'phone', 'attemptCount', 'registeredAt'
+          'firstName', 'lastName', 'displayName', 'phone', 'department',
+          'privacyAcknowledged', 'privacyNoticeVersion', 'privacyAcknowledgedAt',
+          'attemptCount', 'registeredAt'
         ])
         && request.resource.data.keys().hasOnly([
-          'firstName', 'lastName', 'displayName', 'phone', 'attemptCount', 'registeredAt'
+          'firstName', 'lastName', 'displayName', 'phone', 'department',
+          'privacyAcknowledged', 'privacyNoticeVersion', 'privacyAcknowledgedAt',
+          'attemptCount', 'registeredAt'
         ])
-        && request.resource.data.firstName is string
-        && request.resource.data.firstName.size() > 0
-        && request.resource.data.firstName.size() <= 60
-        && request.resource.data.lastName is string
-        && request.resource.data.lastName.size() > 0
-        && request.resource.data.lastName.size() <= 60
-        && request.resource.data.displayName == request.resource.data.firstName + ' ' + request.resource.data.lastName
-        && request.resource.data.phone is string
-        && request.resource.data.phone.matches('^\\+?[0-9]{8,15}$')
+        && validPlayerProfile(request.resource.data)
         && request.resource.data.attemptCount == 0
         && request.resource.data.registeredAt == request.time;
+    }
+
+    function validProfileUpdate() {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'firstName', 'lastName', 'displayName', 'phone', 'department',
+          'privacyAcknowledged', 'privacyNoticeVersion', 'privacyAcknowledgedAt',
+          'profileUpdatedAt'
+        ])
+        && validPlayerProfile(request.resource.data)
+        && request.resource.data.profileUpdatedAt == request.time;
+    }
+
+    function validAttemptCounterUpdate(uid) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'attemptCount', 'lastPlayedAt', 'lastAttemptId'
+        ])
+        && request.resource.data.attemptCount is int
+        && request.resource.data.attemptCount == previousAttemptCount() + 1
+        && request.resource.data.lastPlayedAt == request.time
+        && request.resource.data.lastAttemptId is string
+        && existsAfter(attemptPath(uid, request.resource.data.lastAttemptId))
+        && getAfter(attemptPath(uid, request.resource.data.lastAttemptId)).data.attemptNumber == request.resource.data.attemptCount
+        && getAfter(attemptPath(uid, request.resource.data.lastAttemptId)).data.displayName == resource.data.displayName
+        && getAfter(attemptPath(uid, request.resource.data.lastAttemptId)).data.submittedAt == request.time;
     }
 
     function validAttemptData(data) {
@@ -98,17 +142,7 @@ service cloud.firestore {
       // Each submission increments the counter and creates a distinct attempt document.
       // getAfter() ties the profile update to that attempt in the same transaction.
       allow update: if isOwner(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-          'attemptCount', 'lastPlayedAt', 'lastAttemptId'
-        ])
-        && request.resource.data.attemptCount is int
-        && request.resource.data.attemptCount == previousAttemptCount() + 1
-        && request.resource.data.lastPlayedAt == request.time
-        && request.resource.data.lastAttemptId is string
-        && existsAfter(attemptPath(uid, request.resource.data.lastAttemptId))
-        && getAfter(attemptPath(uid, request.resource.data.lastAttemptId)).data.attemptNumber == request.resource.data.attemptCount
-        && getAfter(attemptPath(uid, request.resource.data.lastAttemptId)).data.displayName == resource.data.displayName
-        && getAfter(attemptPath(uid, request.resource.data.lastAttemptId)).data.submittedAt == request.time;
+        && (validProfileUpdate() || validAttemptCounterUpdate(uid));
 
       allow delete: if false;
 
