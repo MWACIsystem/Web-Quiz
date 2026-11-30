@@ -85,7 +85,7 @@ Because answer checking and score calculation happen in `app.js` in the player's
 
 Use this architecture for casual, low-stakes activities. Do not use it for high-value prizes or competitions where tamper-proof scoring is required. That requires trusted server-side scoring and stronger identity verification.
 
-Names and best scores are publicly visible on the leaderboard. Phone numbers and department remain in each player's private profile and are not shown on the leaderboard. The registration form records the privacy-notice version and acknowledgement timestamp. Before launch, the activity owner should complete and publish a full privacy notice that identifies the data controller, purposes and legal basis, retention period, data-subject rights, and contact channel. Collect only data needed for the activity.
+Names and best scores are publicly visible on the leaderboard. Phone numbers (4–15 digits, including four-digit internal extensions) and department remain in each player's private profile and are not shown on the leaderboard. The registration form records the privacy-notice version and acknowledgement timestamp. Before launch, the activity owner should complete and publish a full privacy notice that identifies the data controller, purposes and legal basis, retention period, data-subject rights, and contact channel. Collect only data needed for the activity.
 
 ## 7. Customize questions
 
